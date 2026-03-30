@@ -1,0 +1,341 @@
+onst canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let player;
+let enemies = [];
+let projectiles = [];
+let rocks = [];
+let keys = {};
+let gameState = "menu";
+
+// ======================================================
+// 🔥 TEXTURE LINKS – REPLACE THESE WITH YOUR OWN IMAGES
+// ======================================================
+
+const textures = {
+  map: "https://i.postimg.cc/52hSxL18/Chat-GPT-Image-Mar-2-2026-07-41-00-PM.png",
+  player: {
+    mage: "https://i.postimg.cc/kGGbNgqb/Chat-GPT-Image-Mar-2-2026-07-42-38-PM.png",
+    knight: "YOUR_KNIGHT_TEXTURE_LINK_HERE",
+    assassin: "https://i.postimg.cc/d0NNmLKc/Chat-GPT-Image-Mar-2-2026-07-24-22-PM-removebg-preview.png"
+  },
+
+  enemy: {
+    mage: "https://i.postimg.cc/kGGbNgqb/Chat-GPT-Image-Mar-2-2026-07-42-38-PM.png",
+    knight: "YOUR_ENEMY_KNIGHT_TEXTURE_LINK_HERE",
+    assassin: "https://i.postimg.cc/d0NNmLKc/Chat-GPT-Image-Mar-2-2026-07-24-22-PM-removebg-preview.png"
+  },
+
+  rock: "YOUR_ROCK_TEXTURE_LINK_HERE",
+
+  projectile: {
+    mage: "YOUR_FIREBALL_TEXTURE_LINK_HERE",
+    assassin: "YOUR_NINJA_STAR_TEXTURE_LINK_HERE"
+  }
+};
+
+// ======================================================
+// LOAD IMAGES
+// ======================================================
+
+function loadImage(src) {
+  if (!src || src.includes("YOUR_")) return null;
+  const img = new Image();
+  img.src = src;
+  return img;
+}
+
+const images = {
+  map: loadImage(textures.map),
+
+  player: {
+    mage: loadImage(textures.player.mage),
+    knight: loadImage(textures.player.knight),
+    assassin: loadImage(textures.player.assassin)
+  },
+
+  enemy: {
+    mage: loadImage(textures.enemy.mage),
+    knight: loadImage(textures.enemy.knight),
+    assassin: loadImage(textures.enemy.assassin)
+  },
+
+  rock: loadImage(textures.rock),
+
+  projectile: {
+    mage: loadImage(textures.projectile.mage),
+    assassin: loadImage(textures.projectile.assassin)
+  }
+};
+
+// ======================================================
+
+const classData = {
+  mage: { color: "orange", type: "ranged" },
+  knight: { color: "blue", type: "melee" },
+  assassin: { color: "purple", type: "ranged" }
+};
+
+// ================= START GAME =================
+
+function startGame(selectedClass) {
+  player = {
+    x: canvas.width / 2,
+    y: canvas.height / 2,
+    size: 40,
+    hp: 10,
+    class: selectedClass,
+    powers: [selectedClass]
+  };
+
+  enemies = [];
+  projectiles = [];
+  rocks = [];
+
+  spawnEnemies();
+  spawnRocks();
+
+  document.getElementById("classSelection").style.display = "none";
+  document.getElementById("stats").style.display = "block";
+  document.getElementById("endScreen").style.display = "none";
+  document.getElementById("hp").innerText = player.hp;
+  document.getElementById("powers").innerText = "";
+
+  gameState = "playing";
+  gameLoop();
+}
+
+function resetGame() {
+  gameState = "menu";
+  enemies = [];
+  projectiles = [];
+  rocks = [];
+
+  document.getElementById("classSelection").style.display = "block";
+  document.getElementById("stats").style.display = "none";
+  document.getElementById("endScreen").style.display = "none";
+}
+
+// ================= SPAWN =================
+
+function spawnEnemies() {
+  const classes = ["mage", "knight", "assassin"];
+  for (let i = 0; i < 4; i++) {
+    let type = classes[Math.floor(Math.random() * classes.length)];
+    enemies.push({
+      x: Math.random() * (canvas.width - 60),
+      y: Math.random() * (canvas.height - 60),
+      size: 40,
+      hp: 3,
+      class: type
+    });
+  }
+}
+
+function spawnRocks() {
+  for (let i = 0; i < 5; i++) {
+    rocks.push({
+      x: Math.random() * (canvas.width - 60),
+      y: Math.random() * (canvas.height - 60),
+      size: 50
+    });
+  }
+}
+
+// ================= INPUT =================
+
+document.addEventListener("keydown", e => {
+  keys[e.key] = true;
+  if (e.key === " ") attack();
+});
+
+document.addEventListener("keyup", e => {
+  keys[e.key] = false;
+});
+
+// ================= ATTACK =================
+
+function attack() {
+  if (gameState !== "playing") return;
+
+  let currentPower = player.powers[player.powers.length - 1];
+  let type = classData[currentPower].type;
+
+  if (type === "ranged") {
+    projectiles.push({
+      x: player.x + player.size / 2,
+      y: player.y,
+      size: 16,
+      dy: -6,
+      class: currentPower
+    });
+  } else {
+    enemies.forEach(enemy => {
+      if (distance(player, enemy) < 60) {
+        enemy.hp--;
+      }
+    });
+  }
+}
+
+// ================= LOOP =================
+
+function gameLoop() {
+  if (gameState !== "playing") return;
+
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+// ================= UPDATE =================
+
+function update() {
+  movePlayer();
+  moveEnemies();
+  moveProjectiles();
+  handleCollisions();
+  checkGameState();
+}
+
+function movePlayer() {
+  if (keys["ArrowUp"]) player.y -= 4;
+  if (keys["ArrowDown"]) player.y += 4;
+  if (keys["ArrowLeft"]) player.x -= 4;
+  if (keys["ArrowRight"]) player.x += 4;
+
+  player.x = Math.max(0, Math.min(canvas.width - player.size, player.x));
+  player.y = Math.max(0, Math.min(canvas.height - player.size, player.y));
+}
+
+function moveEnemies() {
+  enemies.forEach(enemy => {
+    if (enemy.x < player.x) enemy.x += 1.5;
+    if (enemy.x > player.x) enemy.x -= 1.5;
+    if (enemy.y < player.y) enemy.y += 1.5;
+    if (enemy.y > player.y) enemy.y -= 1.5;
+
+    if (distance(player, enemy) < 30) {
+      player.hp--;
+      document.getElementById("hp").innerText = player.hp;
+    }
+  });
+}
+
+function moveProjectiles() {
+  projectiles.forEach(p => p.y += p.dy);
+  projectiles = projectiles.filter(p => p.y > 0);
+}
+
+// ================= COLLISION =================
+
+function handleCollisions() {
+  projectiles.forEach(p => {
+    enemies.forEach(enemy => {
+      if (distance(p, enemy) < 30) {
+        enemy.hp--;
+      }
+    });
+  });
+
+  enemies = enemies.filter(enemy => {
+    if (enemy.hp <= 0) {
+      if (!player.powers.includes(enemy.class)) {
+        player.powers.push(enemy.class);
+        document.getElementById("powers").innerText =
+          " | Powers: " + player.powers.join(", ");
+      }
+      return false;
+    }
+    return true;
+  });
+}
+
+// ================= DRAW =================
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // MAP
+  if (images.map) {
+    ctx.drawImage(images.map, 0, 0, canvas.width, canvas.height);
+  } else {
+    ctx.fillStyle = "#2c2c2c";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  // ROCKS
+  rocks.forEach(rock => {
+    if (images.rock) {
+      ctx.drawImage(images.rock, rock.x, rock.y, rock.size, rock.size);
+    } else {
+      ctx.fillStyle = "gray";
+      ctx.fillRect(rock.x, rock.y, rock.size, rock.size);
+    }
+  });
+
+  // PLAYER
+  if (images.player[player.class]) {
+    ctx.drawImage(
+      images.player[player.class],
+      player.x,
+      player.y,
+      player.size,
+      player.size
+    );
+  } else {
+    ctx.fillStyle = classData[player.class].color;
+    ctx.fillRect(player.x, player.y, player.size, player.size);
+  }
+
+  // ENEMIES
+  enemies.forEach(enemy => {
+    if (images.enemy[enemy.class]) {
+      ctx.drawImage(
+        images.enemy[enemy.class],
+        enemy.x,
+        enemy.y,
+        enemy.size,
+        enemy.size
+      );
+    } else {
+      ctx.fillStyle = classData[enemy.class].color;
+      ctx.fillRect(enemy.x, enemy.y, enemy.size, enemy.size);
+    }
+  });
+
+  // PROJECTILES
+  projectiles.forEach(p => {
+    if (images.projectile[p.class]) {
+      ctx.drawImage(
+        images.projectile[p.class],
+        p.x - 8,
+        p.y - 8,
+        p.size,
+        p.size
+      );
+    } else {
+      ctx.fillStyle = "yellow";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+
+// ================= GAME STATE =================
+
+function checkGameState() {
+  if (player.hp <= 0) endGame("Game Over!");
+  if (enemies.length === 0) endGame("Victory!");
+}
+
+function endGame(message) {
+  gameState = "ended";
+  document.getElementById("endMessage").innerText = message;
+  document.getElementById("endScreen").style.display = "block";
+}
+
+function distance(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
