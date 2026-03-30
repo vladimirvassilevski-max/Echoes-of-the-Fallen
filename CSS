@@ -1,0 +1,25 @@
+body {
+  margin: 0;
+  background: #121212;
+  color: white;
+  text-align: center;
+  font-family: Arial, sans-serif;
+}
+
+canvas {
+  background: #2c2c2c;
+  display: block;
+  margin: 20px auto;
+  border: 3px solid white;
+}
+
+button {
+  padding: 10px 20px;
+  margin: 5px;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+#endScreen {
+  margin-top: 15px;
+}
