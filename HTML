@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Echoes of the Fallen</title>
+</head>
+<body>
+
+<div id="ui">
+  <h1>Echoes of the Fallen</h1>
+
+  <div id="classSelection">
+    <p>Select Your Class:</p>
+    <button onclick="startGame('mage')">Mage</button>
+    <button onclick="startGame('knight')">Knight</button>
+    <button onclick="startGame('assassin')">Assassin</button>
+  </div>
+
+  <div id="stats" style="display:none;">
+    HP: <span id="hp">10</span>
+    <span id="powers"></span>
+  </div>
+
+  <div id="endScreen" style="display:none;">
+    <h2 id="endMessage"></h2>
+    <button onclick="resetGame()">Restart Game</button>
+  </div>
+</div>
+
+<canvas id="gameCanvas" width="800" height="500"></canvas>
+
+</body>
+</html>
